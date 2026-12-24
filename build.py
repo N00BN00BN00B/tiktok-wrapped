@@ -147,7 +147,6 @@ def build(path, out, tz=None, say=lambda step, **facts: None):
     say("json")
     if len(seen) < 50:
         raise BadExport("There's hardly any watch history in that file, so there's nothing to show.\nWhen you ask TikTok for your data, choose all data.", "empty")
-    say("videos", n=len(seen), first=loc(seen[0][0]).strftime("%Y-%m-%d"), last=loc(seen[-1][0]).strftime("%Y-%m-%d"))
     cutoff = loc(seen[-1][0]).date() - timedelta(YEAR - 1)
     second = C.defaultdict(list)
     for t, i in seen:
@@ -166,6 +165,7 @@ def build(path, out, tz=None, say=lambda step, **facts: None):
                 views.append([t, i, t])
             prev = i
     T = [v[0] for v in views]
+    say("videos", n=len(views), first=loc(T[0]).strftime("%Y-%m-%d"), last=loc(T[-1]).strftime("%Y-%m-%d"))
 
     logins = [(when(r), r) for r in x.rows(("Login History", "LoginHistoryList"))]
     off = x.rows(("Off TikTok Activity", "OffTikTokActivityDataList"))
