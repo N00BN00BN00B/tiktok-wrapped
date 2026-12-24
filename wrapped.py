@@ -41,11 +41,6 @@ def exports():
     return sorted(found, key=lambda f: f.stat().st_mtime, reverse=True)[:3]
 
 
-def ready():
-    """Go straight to the stories? Not if all there is is made-up data from another time."""
-    return (DATA / "stats.json").exists() and (made.is_set() or not (DATA / "demo").exists())
-
-
 def label(f):
     return f.parent.name if f.parent.name.startswith("TikTok_Data") else f.name
 
@@ -54,16 +49,13 @@ def make(path, tz=None, offline=False, say=lambda step, **facts: None):
     """Builds the site's data in a temporary folder and swaps it in once it all worked."""
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "data"
-        fake = path is None
-        if fake:
+        if path is None:
             path = demo.write(Path(d) / "user_data_tiktok.json", tz)
         summary = build.build(path, out, tz, say)
         got = 0 if offline else games.fetch(out)
         if not got:
             (out / "games.json").write_text("[]")
         say("games", n=got)
-        if fake:
-            (out / "demo").touch()
         if DATA.exists():
             shutil.rmtree(DATA)
         shutil.move(str(out), str(DATA))
@@ -100,7 +92,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path != "/state" or not self.local():
             return super().do_GET()
         files = [{"name": label(f), "size": f.stat().st_size, "day": datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d")} for f in exports()]
-        body = json.dumps({"ready": ready(), "found": files}).encode()
+        body = json.dumps({"ready": made.is_set(), "last": (DATA / "stats.json").exists(), "found": files}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

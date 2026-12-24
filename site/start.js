@@ -8,7 +8,7 @@ const day = (s, year) => new Date(s + "T12:00:00").toLocaleDateString("en-GB", {
 const size = b => b > 1e6 ? `${Math.round(b / 1e5) / 10} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const stories = () => import("./app.js");
 
-let fx, busy = false, found = [], box;
+let fx, busy = false, found = [], last = false, box;
 
 // headline words come out of a blur one after the other, then the rest follows
 const screen = (name, lines, ...rest) => {
@@ -23,7 +23,7 @@ const pick = el("input", { type: "file", accept: ".zip,.json,.txt", hidden: true
 const ask = () => {
   busy = false; fx?.to("print");
   const files = found.map(f => { const b = button("", () => read("use", f.name, f.name), "file"); b.append(el("b", { textContent: f.name }), el("span", { textContent: `${day(f.day)}, ${size(f.size)}` })); return b; });
-  const links = el("div", { className: "links" }, ...(files.length ? [button("Choose another file", () => pick.click(), "link")] : []), button("I don't have it yet", how, "link"), button("Try it with made-up data", () => read("demo", "", "Made-up data"), "link"));
+  const links = el("div", { className: "links" }, ...(files.length ? [button("Choose another file", () => pick.click(), "link")] : []), ...(last ? [button("Open the last one", () => leave(), "link")] : []), button("I don't have it yet", how, "link"), button("Try it with made-up data", () => read("demo", "", "Made-up data"), "link"));
   if (files.length) screen("begin pick", ["Is it", files.length > 1 ? "one of these?" : "this one?"], say(`${files.length > 1 ? "They were" : "It was"} in your Downloads. You can also drop one here.`), el("div", { className: "files" }, ...files), links);
   else screen("begin", ["Drop your", "TikTok data"], say("The zip TikTok sent you.", "It stays on this computer."), button("Choose the file", () => pick.click()), links);
 };
@@ -66,7 +66,11 @@ const read = async (path, body, name) => {
 };
 
 const finish = async () => {
-  fx?.progress(1); screen("ready", ["That's", "all of it"]); await wait(1300);
+  fx?.progress(1); screen("ready", ["That's", "all of it"]); await wait(1300); await leave();
+};
+
+const leave = async () => {
+  if (root.classList.contains("bye")) return; busy = true;
   fx?.to("big"); box.classList.add("bye"); await wait(1100);
   history.replaceState(null, "", location.pathname + "#hello");
   await stories(); root.classList.add("bye"); await wait(1000); fx?.stop(); root.remove();
@@ -92,5 +96,5 @@ const drop = () => {
 };
 
 const state = await fetch("state").then(r => r.ok ? r.json() : null).catch(() => null);
-if (!state || (state.ready && location.search !== "?new")) { root.remove(); await stories(); }
-else { found = state.found; root.hidden = false; root.append(pick); fx = print(root.querySelector("canvas"), calm); if (!fx) root.classList.add("flat"); drop(); ask(); }
+if (!state || ((state.ready || (state.last && location.hash.length > 1)) && location.search !== "?new")) { root.remove(); await stories(); }
+else { found = state.found; last = state.last; root.hidden = false; root.append(pick); fx = print(root.querySelector("canvas"), calm); if (!fx) root.classList.add("flat"); drop(); ask(); }

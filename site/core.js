@@ -64,11 +64,9 @@ for (let i = S.span - 1; i >= 0; i--) if (!S.daily.videos[i]) START[i] = START[i
 export const perDay = {};
 for (const k in S.marks) { perDay[k] = new Array(S.span).fill(0); for (const t of S.marks[k]) { const d = Math.floor(t / 86400); if (d >= 0 && d < S.span) perDay[k][d]++; } }
 export const ranked = S.daily.videos.map((v, i) => i).filter(i => S.daily.videos[i]).sort((a, b) => S.daily.videos[b] - S.daily.videos[a]);
-const drawn = ["Sleep per Night", "Grass per Touch", "Thumb Evolution", "Attention Span", "Speed Laundry Escape", "Unread DM per Day", "Fridge Check Tower", "Snooze per Alarm", "Couch Evolution", "Battery Escape", "Matcha per Step", "Tab per Click", "Homework Escape", "Shower Thought", "Kebab per Punch", "Blink per Hour", "Neck Pain Tower", "Deadline Escape", "Bucket Hat Evolve", "Water per Sip", "Pigeon per Step", "Traffic Escape", "Wi-Fi Bar Tower", "Sock per Wash", "Rain Escape", "Mum Call per Week", "Gym Day Evolution", "Bus Stop Escape", "Tea per Break", "Bug per Fix", "Inbox Escape", "Photo per Lunch", "Seagull Evolution", "Queue Escape", "Crumb per Bite", "Yawn per Meeting", "Lamp Evolution", "Chair Spin Tower", "Moth Escape", "Excuse per Task", "Spoon Evolution", "Receipt per Shop", "Echo per Shout", "Parking Escape", "Toast per Slice", "Cloud Evolution", "Elbow per Door", "Ladder Escape", "Puddle per Jump", "Screen Time Escape"];
-
-// real Roblox games if wrapped.py could fetch some, made-up ones if not
+// icons of real Roblox games if wrapped.py could fetch some, drawn covers if not
 const real = await get("games.json", "json").catch(() => []);
-export const gameName = i => real.length ? real[i % real.length] : `+1 ${drawn[i % drawn.length]}`, MAXG = 60;
+export const gameName = i => `Game +${i + 1}`, MAXG = 60;
 // app launches if TikTok logged them, sittings if not
 export const opensADay = S.opens ? S.opens / S.openDays : S.sittings / S.activeDays;
 
@@ -121,7 +119,7 @@ const ART = {
 const cache = {};
 export const artCanvas = (key, s = 320) => cache[key + s] ??= (() => {
   if (/^day\d/.test(key)) { const i = +key.slice(3), c = thermal(s, s, PALS[i % 4], (g, s) => burst(g, s, i), { blur: .012, gain: 1.7 }), g = c.getContext("2d"); g.fillStyle = "#fff"; g.font = thin(s * .2); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(date(i).getUTCDate(), s / 2, s * .515); return c; }
-  if (/^game\d/.test(key)) { const i = +key.slice(4), c = wash(s, s, PALS[i * 3 % 4], i * 1.7 + 1, { hole: .7 }), g = c.getContext("2d"), f = g.createLinearGradient(0, s * .3, 0, s); f.addColorStop(0, "rgba(23,23,23,0)"); f.addColorStop(.62, "rgba(23,23,23,.92)"); g.fillStyle = f; g.fillRect(0, 0, s, s); g.fillStyle = "#fff"; let z = s * .2; const w = gameName(i).slice(3).split(" "), l = w.length > 2 ? [w.slice(0, -1).join(" "), w.at(-1)] : w; g.font = thin(z); while (Math.max(...l.map(x => g.measureText(x).width)) > s * .86) g.font = thin(--z); l.forEach((x, k) => g.fillText(x, s * .07, s * .92 - (l.length - 1 - k) * z * .95)); g.font = thin(s * .34); g.fillText("+1", s * .06, s * .36); return c; }
+  if (/^game\d/.test(key)) { const i = +key.slice(4), c = wash(s, s, PALS[i * 3 % 4], i * 1.7 + 1, { hole: .7 }), g = c.getContext("2d"), f = g.createLinearGradient(0, s * .3, 0, s); f.addColorStop(0, "rgba(23,23,23,0)"); f.addColorStop(.62, "rgba(23,23,23,.92)"); g.fillStyle = f; g.fillRect(0, 0, s, s); g.fillStyle = "#fff"; g.font = thin(s * .27); g.fillText("Game", s * .07, s * .66); g.fillText(`+${i + 1}`, s * .07, s * .91); return c; }
   if (/^who\d/.test(key)) { const c = S.chats[+key.slice(3)], m = Math.max(...S.chats.flatMap(x => [x.vidsOut, x.vidsIn])), r = x => .13 + .25 * Math.sqrt(x / m); return thermal(s, s, PALS[+key.slice(3) % 4], (g, s) => { g.globalAlpha = .7; g.beginPath(); g.arc(s * .36, s * .42, s * r(c.vidsOut), 0, 7); g.fill(); g.beginPath(); g.arc(s * .66, s * .62, s * r(c.vidsIn), 0, 7); g.fill(); g.globalAlpha = .4; for (let k = 1; k < 5; k++) ring(g, s * .36, s * .42, s * (r(c.vidsOut) + k * .1), s * .03); }, { blur: .035, gain: 1.35 }); }
   const [pal, draw, o] = ART[key]; return thermal(s, s, pal, draw, o);
 })();

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/hero.webp" alt="A zip file is dropped into a glowing thumbprint, the site checks it, and the stories start: 20,040 minutes, a map of the year, games never made and a dive past the Burj Khalifa" width="900">
+  <img src="docs/intro.webp" alt="A zip file is dropped into a glowing thumbprint, the site checks it, and the stories start: 20,040 minutes, a map of the year, games never made and a dive past the Burj Khalifa" width="900">
 </p>
 
 <h1 align="center">TikTok Wrapped</h1>
@@ -20,31 +20,27 @@
 
 <h3 id="setup" align="center"><img src="docs/h-setup.webp" alt="Setup" width="900"></h3>
 
-**1. Ask TikTok for your data**
+**1. Get your data from TikTok**
 
 <p align="center">
   <img src="docs/setup.webp" alt="In TikTok: open Settings and privacy, tap Account, tap Download your data, pick JSON, select all, request data" width="900">
 </p>
 
-Pick **JSON**, not TXT. The zip can take a few days, and TikTok only keeps it for about 4 days once it's ready.
+Pick **JSON**. TikTok takes a few days to get it ready, then you have about 4 days to download the zip.
 
-**2. Start the site**
+**2. Open the site**
 
-You need [Python 3.9 or newer](https://www.python.org/downloads/). There's nothing else to install.
+On a Mac, paste this into Terminal:
 
 ```bash
-git clone https://github.com/N00BN00BN00B/tiktok-wrapped.git
-cd tiktok-wrapped
-python3 wrapped.py
+git clone https://github.com/N00BN00BN00B/tiktok-wrapped.git && cd tiktok-wrapped && python3 wrapped.py
 ```
 
-On Windows, type `py` instead of `python3`. You can also double-click `start.command` on a Mac or `start.bat` on Windows.
+On Windows, install [Python](https://www.python.org/downloads/), [download this project](https://github.com/N00BN00BN00B/tiktok-wrapped/archive/refs/heads/main.zip), unzip it and double-click `start.bat`.
 
-**3. Drop your zip on it**
+**3. Drop your zip on the page**
 
-It checks that the file is the right one, tells you what's wrong if it isn't, then plays your year. If the zip is already in your Downloads, it finds it for you.
-
-No zip yet? Press **Try it with made-up data** to see the whole thing.
+That's it. No zip yet? Press **Try it with made-up data**.
 
 <br>
 
@@ -52,7 +48,7 @@ No zip yet? Press **Try it with made-up data** to see the whole thing.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/games.webp" alt="A spinning carousel of Roblox game icons"><br><b>Games you never made</b><br>What you could have built with the same hours, shown with random Roblox games.</td>
+    <td width="50%"><img src="docs/carousel.webp" alt="A spinning carousel of Roblox game icons"><br><b>Games you never made</b><br>How many games you could have built with the same hours.</td>
     <td width="50%"><img src="docs/people.webp" alt="A foil pack tears open and a card flips"><br><b>Your top people</b><br>Tear open a card pack to see who you swap TikToks with.</td>
   </tr>
   <tr>
@@ -65,9 +61,9 @@ No zip yet? Press **Try it with made-up data** to see the whole thing.
   </tr>
 </table>
 
-There are up to 14 stories, and each one opens into the full numbers behind it. The last one has every row of your export in tables you can search.
+There are up to 14 stories. Each one opens into its full numbers, and the last one has everything in your export.
 
-**Every day is also a song.** Each video is one note, quick skips tick and long watches ring out. Press the speaker to listen while you scroll.
+**Every day is also a song.** Each video is one note. Press the speaker to listen.
 
 | To do this | Press |
 | :-- | :-- |
@@ -79,15 +75,15 @@ There are up to 14 stories, and each one opens into the full numbers behind it. 
 
 <h3 id="privacy" align="center"><img src="docs/h-privacy.webp" alt="Privacy" width="900"></h3>
 
-Your export has your messages, searches and IP addresses in it, so:
+**Everything stays on your device.** Your file is read on your computer, the site runs on your computer, and your data is never uploaded.
 
-- The site only answers to your own computer, at `localhost`. Other websites can't read it or send it anything.
-- The one thing it downloads is 60 random Roblox game icons. Nothing about you is sent, and `--offline` turns it off.
-- Links to TikTok only open if you click them.
-- Private columns stay blurred until you ask to see them.
-- `.gitignore` keeps your export and everything made from it out of git.
+- There's no account and no tracking.
+- Other devices and other websites can't open it.
+- Private things stay blurred until you ask to see them.
 
-To remove your data, delete the `site/data` folder and the zip.
+The only thing it gets from the internet is random Roblox game icons, and it sends nothing about you to do that. Add `--offline` to turn that off.
+
+To delete your data, delete the `site/data` folder and the zip.
 
 <br>
 
@@ -99,21 +95,29 @@ To remove your data, delete the `site/data` folder and the zip.
 | There's not much in that one | Ask TikTok again and choose all data |
 | That's not from TikTok | Use the zip exactly as TikTok sent it |
 
+Something else? [Open an issue](https://github.com/N00BN00BN00B/tiktok-wrapped/issues) with the error, but **never attach your export**.
+
+<details>
+<summary><b>Extra options</b></summary>
+<br>
+
 | Add this to the command | And it will |
 | :-- | :-- |
 | `path/to/file.zip` | Use that file straight away |
 | `--demo` | Use made-up data |
 | `--tz Europe/Paris` | Use another time zone if the times look wrong |
-| `--offline` | Draw its own game covers and download nothing |
+| `--offline` | Download nothing and draw the game covers itself |
 | `--port 9000` | Use another port |
 
-TikTok changes its export now and then. This was built on one from December 2026. If yours doesn't work, open an issue with the error, but **never attach your export**.
+</details>
 
 <details>
 <summary><b>How it counts</b></summary>
 <br>
 
 TikTok only logs when each video started, so time is the gap between one video and the next. A gap of over 5 minutes ends the sitting. The stories cover up to your last 365 days, and the "How it was counted" page has the rest.
+
+This was built on an export from December 2026. TikTok changes the file now and then.
 
 </details>
 
