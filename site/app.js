@@ -17,7 +17,19 @@ const metres = m => m >= 1000 ? `${n(m / 1000, 1)} km` : `${n(m)} m`;
 
 /* ---------- stories ---------- */
 const PARTS = [["Morning", "5 to noon", 5, 12, "apricot"], ["Afternoon", "Noon to 5", 12, 17, "salmon"], ["Evening", "5 to 10", 17, 22, "lilac"], ["Night", "10 to 5", 22, 29, "ice"]].map(([name, when, a, b, c]) => ({ name, when, a, b, c, secs: sum(Array.from({ length: b - a }, (_, k) => S.hourSecs[(a + k) % 24])) }));
+S.chats.forEach((c, i) => { c.i = i; });
 const people = S.chats.map((c, i) => ({ ...c, i, v: c.vidsOut + c.vidsIn })).filter(c => c.v).sort((a, b) => b.v - a.v);
+const streak = { n: 0, at: 0 }; S.daily.videos.reduce((k, v, i) => { k = v ? k + 1 : 0; if (k > streak.n) { streak.n = k; streak.at = i - k + 1; } return k; }, 0);
+const most = [["liked", "videos liked", "Likes", "heart"], ["reposted", "reposts", "Reposts", "repost"], ["sent", "videos sent to people", "Sends", "send"]].map(([k, what, tab, ic]) => { const d = {}; for (const t of S.marks[k]) d[Math.floor(t / 86400)] = (d[Math.floor(t / 86400)] || 0) + 1; const [day, c] = Object.entries(d).sort((a, b) => b[1] - a[1])[0] || [0, 0]; return { what, tab, icon: ic, d: +day, n: c }; }).filter(m => m.n > 4);
+const sentAll = sum(S.chats.map(c => c.sent)), sentVids = sum(S.chats.map(c => c.vidsOut));
+// Each type has a bar to clear. How far you clear it is the score, and the highest score is your type.
+const TYPES = (() => {
+  const T = Math.max(1, sum(S.hourSecs)), hrs = (a, b) => sum(Array.from({ length: b - a }, (_, k) => S.hourSecs[(a + k) % 24])) / T, late = hrs(22, 29), early = hrs(5, 9), noon = hrs(12, 14), wk = S.weekHour.map(sum), off = (wk[5] + wk[6]) / T, fast = S.gone3 / S.swipes, sit = S.secs / S.sittings / 60, sent = S.shares / Math.max(1, S.shareViews), liked = S.likes / Math.max(1, S.likeViews), pc = x => `${n(x * 100)}%`;
+  return [["Night owl", late / .29, `${pc(late)} of your scrolling is after 10 at night.`, `${pc(late)} after 22:00`], ["Early bird", early / .167, `${pc(early)} of your scrolling is done before 9 in the morning.`, `${pc(early)} before 9:00`], ["Lunch breaker", noon / .125, `${pc(noon)} of your scrolling fits between noon and 2.`, `${pc(noon)} at lunch`], ["Weekender", off / .286, `${pc(off)} of your scrolling is on a Saturday or Sunday.`, `${pc(off)} on weekends`],
+    ["Speed skipper", fast / .4, `${pc(fast)} of your videos are gone in 3 seconds.`, `${pc(fast)} gone in 3 s`], ["Binge watcher", sit / 20, `You stay for ${n(sit)} minutes every time you sit down.`, `${n(sit)} min a sitting`], ["Sender", sent / .02, `You send someone 1 in every ${n(1 / Math.max(sent, 1e-6))} videos you watch.`, `1 in ${n(1 / Math.max(sent, 1e-6))} sent`], ["Liker", liked / .05, `You like 1 in every ${n(1 / Math.max(liked, 1e-6))} videos you watch.`, `1 in ${n(1 / Math.max(liked, 1e-6))} liked`]].filter(t => t[1] > .05).map(([name, score, why, fact]) => ({ name, score, why, fact })).sort((a, b) => b.score - a.score);
+})();
+// Names stay out of the page until they're tapped, so a screenshot or a recording is safe to post.
+const hidden = (c, cls, extra, ask = "Tap to see who") => { const name = h("b", { class: cls }), el = h("button", { class: "who", onclick: () => set(!on) }, h("img", { src: art("who" + c.i), alt: "" }), name, extra ? h("small", {}, extra) : null); let on; const set = v => { on = v; name.textContent = v ? "@" + c.who : ask; el.setAttribute("aria-pressed", v); }; set(false); return { el, hide: () => set(false) }; };
 const best = S.best, START_AGAIN = !!document.querySelector("script[src='start.js']");
 
 const ALL = [
@@ -47,6 +59,12 @@ const ALL = [
     el.append(h("p", { class: "head" }, "Your daily rhythm"), sub(`First video around ${S.firstVideo}, last around ${S.lastVideo}. The barcodes are your real videos.`), wrap);
   } },
 
+  { id: "streak", name: "Longest streak", need: streak.n > 2, look: { shape: 2, pal: "iris", hole: .6 }, tint: "apricot", sheet: "days", build: el => {
+    const b = big("", "xl"), off = wday(0), cells = S.daily.videos.map((v, i) => h("i", { class: v ? "" : "miss", style: i ? null : `grid-row:${off + 1}` })), cal = h("div", { class: "cal", "aria-hidden": "true", style: `--w:${Math.ceil((S.span + off) / 7)}` }, cells), last = streak.at + streak.n - 1;
+    el.append(sub("Your longest streak"), b, h("p", { class: "mid" }, "days in a row on TikTok"), cal, sub(`${long(date(streak.at))} to ${long(date(last))}${last === S.span - 1 ? ", and still going when you downloaded your data" : ""}. ${S.missing.length ? `You took ${n(S.missing.length)} ${S.missing.length === 1 ? "day" : "days"} off in ${n(S.span)}.` : "You didn't miss a single day."}`));
+    return { enter: () => { cells.forEach(c => c.classList.remove("on")); let k = 0; run(2400, x => { const v = Math.round(streak.n * out(x)); b.textContent = n(v); while (k < v) cells[streak.at + k++].classList.add("on"); }); } };
+  } },
+
   { id: "top-days", name: "Top days", look: { shape: 1, pal: "coral", hole: 1 }, tint: "lime", sheet: "days", build: el => {
     const top = ranked.slice(0, 5), rows = top.map((d, i) => h("button", { class: "rank", "data-d": d, onclick: () => Player.play(d, top), "aria-label": `Play ${long(date(d))}` }, h("span", {}, i + 1), h("b", {}, long(date(d)), h("small", {}, `${n(S.daily.videos[d])} videos, ${hm(S.daily.secs[d])}`)), h("i", { class: "eq" }, h("u"), h("u"), h("u"))));
     el.append(h("p", { class: "head" }, "Your top days"), sub("Every day is a song and every video is a note. Tap to change tracks."), h("div", { class: "ranks" }, rows));
@@ -65,6 +83,18 @@ const ALL = [
     return { enter: () => run(2200, x => { const v = p * out(x); b.textContent = `${n(v * 100)}%`; if (field) field.val = v; }) };
   } },
 
+  { id: "most", name: "Most in one day", need: most.length, look: { shape: 1, pal: "acid", hole: .9 }, tint: "salmon", sheet: "days", build: el => {
+    const b = big("", "xl"), label = h("p", { class: "mid" }), when = h("button", { class: "link" }), air = h("div", { class: "air", "aria-hidden": "true" }); let r = most[0];
+    const pick = m => {
+      r = m; tabs.forEach((t, i) => t.setAttribute("aria-pressed", most[i] === m)); label.textContent = `${m.what} in one day`; when.textContent = `That was ${long(date(m.d))}. Play that day.`; count(b, m.n, 1500);
+      // one icon each, spread evenly around the text instead of over it
+      const W = innerWidth, H = innerHeight, k = Math.min(m.n, 220), spots = []; for (let i = 1; spots.length < k && i < 4000; i++) { const x = i * .754877666 % 1, y = i * .569840291 % 1, dx = (x - .5) * W / Math.min(W * .5, 430), dy = (y - .5) * H / Math.min(H * .32, 270); if (dx * dx + dy * dy > 1) spots.push([x, y]); }
+      const size = Math.max(15, Math.min(54, Math.sqrt(W * H / k) * .3)); air.replaceChildren(...spots.map(([x, y], i) => { const e = icon(m.icon); e.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${size * (.7 + i * .618 % 1 * .6)}px;animation-delay:${i / k * 1300}ms;--r:${i * 47 % 50 - 25}deg`; return e; }));
+    };
+    const tabs = most.map(m => h("button", { class: "chip", onclick: () => pick(m) }, m.tab)); when.addEventListener("click", () => Player.play(r.d, all));
+    el.append(air, sub("Your record"), b, label, when, tabs.length > 1 ? h("div", { class: "chips" }, tabs) : ""); return { enter: () => pick(most[0]) };
+  } },
+
   { id: "people", name: "Your top people", need: people.length, look: { shape: 0, pal: "night", hole: 1 }, tint: "lilac", sheet: "friends", build: el => {
     const top = people.slice(0, 5), K = top.length - 1, intro = [`You swapped TikToks with ${people.length} ${K ? "people" : "person"}`, K ? `Your top ${K + 1} are sealed inside. Tap to open.` : "They're sealed inside. Tap to open."], line = h("p", { class: "head" }, intro[0]), hint = h("p", { class: "sub" }, intro[1]), stage = h("div", { class: "stage" });
     const foil = wash(420, 560, "coral", 5.2), fc = foil.getContext("2d"); fc.globalAlpha = .74; const sheen = fc.createLinearGradient(0, 0, 420, 560); ["#f6d8ff", "#d8fbff", "#fffbe0", "#e3d9ff", "#d0fff0", "#ffe0ee"].forEach((c, i) => sheen.addColorStop(i / 5, c)); fc.fillStyle = sheen; fc.fillRect(0, 0, 420, 560);
@@ -75,6 +105,31 @@ const ALL = [
     const make = (c, rank) => { const b = h("button", { class: "card", style: `--t:${Object.values(TINT)[rank]}`, "aria-label": `Number ${rank + 1}, ${c.who}` }, h("span", { class: "face" }, h("span", { class: "tab" }, mark("side")), h("img", { src: art("who" + c.i), alt: "" }), h("b", { style: `--c:${c.who.length + 1}` }, "@" + c.who), h("span", { class: "nums" }, h("span", {}, h("small", {}, "You sent"), n(c.vidsOut)), h("span", {}, h("small", {}, "They sent"), n(c.vidsIn)))), h("span", { class: "face rear" }, h("b", {}, `${n(c.sent + c.got)} messages`), h("small", {}, c.vidsOut > c.vidsIn ? `For every TikTok they send, you send ${n(c.vidsOut / Math.max(1, c.vidsIn), 1)}.` : c.vidsOut < c.vidsIn ? "They send you more than you send them." : "You send each other exactly the same."))); let x0 = 0, moved = false; b.addEventListener("pointerdown", e => { x0 = e.clientX; moved = false; }); b.addEventListener("pointerup", e => { if (Math.abs(e.clientX - x0) > 40) { moved = true; nextCard.click(); } }); b.addEventListener("click", () => { if (!moved) flip(b); }); return b; };
     const reset = () => { at = 0; nextCard.hidden = true; [line.textContent, hint.textContent] = intro; cards = top.map(make).reverse(); pack = h("button", { class: "pack", "aria-label": "Open the pack", style: `--foil:url(${url})`, onclick: () => { if (pack.classList.contains("torn")) return; pack.classList.add("torn"); stage.classList.add("open"); setTimeout(() => { pack.remove(); deal(); cards[0].focus({ preventScroll: true }); }, calm ? 0 : 1100); } }, h("span", { class: "strip" }), h("span", { class: "sack" }, h("b", {}, "Your", h("br"), `Top ${K + 1}`, h("br"), K ? "People" : "Person"), mark("side"), h("small", {}, "Trading card pack"))); cards.forEach((c, i) => { c.style.setProperty("--o", i); c.inert = true; }); stage.classList.remove("open"); stage.replaceChildren(...cards, pack, nextCard); };
     reset(); el.append(line, hint, stage); return { enter: reset };
+  } },
+
+  { id: "person", name: "Your person", need: S.chats[0]?.sent + S.chats[0]?.got > 20, look: { shape: 3, pal: "coral", hole: .5 }, tint: "salmon", sheet: "friends", build: el => {
+    const c = S.chats[0], b = big("", "xl"), who = hidden(c, "mid"), each = c.sent > c.got ? `You sent ${n(c.sent)} of them, they sent ${n(c.got)}.` : `They sent ${n(c.got)} of them, you sent ${n(c.sent)}.`;
+    el.append(h("p", { class: "head" }, "Your person"), who.el, b, h("p", { class: "mid" }, "messages back and forth"), sub(`You talked on ${n(c.days)} different ${c.days === 1 ? "day" : "days"}. ${each}${c.peak > 9 ? ` The most in one day was ${n(c.peak)}, on ${long(parse(c.peakAt))}.` : ""}`));
+    return { enter: () => { who.hide(); count(b, c.sent + c.got, 1900); } };
+  } },
+
+  { id: "squad", name: "Your squad", need: S.chats.length > 2, look: { shape: 0, pal: "acid", hole: 1 }, tint: "lime", sheet: "friends", build: el => {
+    const top = S.chats.slice(0, 3), m = top[0].sent + top[0].got, all = top.map((c, i) => { const w = hidden(c, "", `${n(c.sent + c.got)} messages`, "Tap to see"); w.el.style.cssText = `--s:${(.62 + .38 * Math.sqrt((c.sent + c.got) / m)).toFixed(2)};--d:${i * -1.7}s`; return w; });
+    el.append(h("div", { class: "cap" }, h("p", { class: "head" }, "Your squad"), sub("The three people you talk to the most. Tap one to see who it is.")), h("div", { class: "squad" }, all.map(w => w.el))); return { enter: () => all.forEach(w => w.hide()) };
+  } },
+
+  { id: "messages", name: "Messages sent", need: sentAll > 20, look: { shape: 7, pal: "night", hole: .9, val: .5 }, tint: "ice", sheet: "friends", build: el => {
+    const b = big("", "xl"), k = Math.round(sentVids / sentAll * 100), dots = Array.from({ length: 100 }, (_, i) => h("i", { class: i < k ? "v" : "" }));
+    el.append(sub("You sent"), b, h("p", { class: "mid" }, "messages"), h("div", { class: "bubbles", "aria-hidden": "true" }, dots), sub(sentVids ? `${k > 50 ? "More than half were" : `${k}% were`} just a TikTok. The coloured ones are the ${n(sentVids)} videos, the rest is the ${n(sentAll - sentVids)} times you said something.` : "Not one of them was a TikTok link."));
+    return { enter: () => { dots.forEach(d => d.classList.remove("on")); count(b, sentAll, 1900); run(1900, x => { for (let i = 0; i < x * 100; i++) dots[i].classList.add("on"); }); } };
+  } },
+
+  { id: "emoji", name: "Your emoji", need: S.emoji?.[0]?.[1] > 2, look: { shape: 5, pal: "coral", hole: .8 }, tint: "apricot", sheet: "friends", build: el => {
+    const [[top, k], ...rest] = S.emoji, cube = h("div", { class: "cube" }, [0, 1, 2, 3, 4, 5].map(i => { const f = h("span", {}, top), c = wash(260, 260, ["acid", "coral", "iris", "night"][i % 4], i * 1.3 + 1); f.prepend(c); return f; })), box = h("div", { class: "cubebox", role: "img", "aria-label": `A cube with ${top} on every side` }, cube); let a = .5, v = .7, x0 = null;
+    box.addEventListener("pointerdown", e => { x0 = e.clientX; box.setPointerCapture(e.pointerId); }); box.addEventListener("pointermove", e => { if (x0 == null) return; const d = (e.clientX - x0) / 110; a += d; v = d * 40; x0 = e.clientX; }); for (const t of ["pointerup", "pointercancel"]) box.addEventListener(t, () => { x0 = null; });
+    const turn = () => { cube.style.transform = `rotateX(${(-20 + 9 * Math.sin(a * .7)).toFixed(2)}deg) rotateY(${(a * 57.3).toFixed(2)}deg)`; }; turn();
+    const b = h("p", { class: "mid" }); el.append(h("p", { class: "head" }, "Your signature emoji"), box, b, rest.length ? h("div", { class: "faces" }, rest.slice(0, 4).map(([e, q]) => h("span", {}, h("i", {}, e), n(q)))) : "", sub("Counted from your messages and comments."));
+    return { enter: () => count(b, k, 1600, x => `You used it ${n(Math.round(x))} times`), tick: dt => { if (x0 != null || calm) return turn(); v += (.7 - v) * Math.min(1, dt * 1.6); a += v * dt; turn(); } };
   } },
 
   { id: "comment", name: "Best comment", need: best, look: { shape: 8, pal: "acid", hole: 0 }, tint: "lime", sheet: "comments", build: el => {
@@ -109,6 +164,11 @@ const ALL = [
   { id: "repeat", name: "On repeat", need: S.replays[0]?.n > 2, look: { shape: 2, pal: "acid", hole: .35 }, tint: "lime", sheet: "repeat", build: el => {
     const r = S.replays[0], b = big("", "xl"); el.append(sub("You watched one video"), b, h("p", { class: "mid" }, "times"), sub(`You came back to it on ${r.days} different ${r.days === 1 ? "day" : "days"}. The export only keeps the link.`), h("a", { class: "pill ghost", href: `https://www.tiktok.com/@/video/${r.id}`, target: "_blank", rel: "noreferrer noopener" }, "See what it was"));
     return { enter: () => count(b, r.n, 1600) };
+  } },
+
+  { id: "type", name: "Your TikTok type", need: S.views > 500 && S.span > 13, look: { shape: 8, pal: "iris", hole: .5 }, tint: "lilac", sheet: "method", build: el => {
+    const t = TYPES[0], next = TYPES.slice(1, 4), m = t.score, row = q => h("div", {}, h("b", {}, q.name), h("span", {}, h("i", { style: `width:${Math.max(4, q.score / m * 100)}%` })), h("small", {}, q.fact));
+    el.append(sub("Your TikTok type is"), h("p", { class: "big" }, t.name), h("p", { class: "mid" }, t.why), h("div", { class: "mix" }, [t, ...next].map(row)));
   } },
 
   { id: "games", name: "Games you never made", need: dev, look: { shape: 1, pal: "iris", hole: 1 }, tint: "apricot", sheet: "games", build: el => {

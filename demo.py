@@ -12,6 +12,8 @@ satisfying carpet cleaning|how to parallel park|dog barks in time to music|movin
 duck crossing the road|what is inside a golf ball|glass blowing fail|can fish hear me""".replace("\n", "|").split("|")
 COMMENTS = ["this is the BEST thing I have seen all week", "why am I crying at a dishwasher", "part 2 please", "my cat does this too", "I have been here for 3 hours",
             "ok but who taught the duck", "saving this and never opening it again", "the frog knows", "I was supposed to be asleep", "WAIT go back", "sending this to everyone I know"]
+LINES = ["haha", "look at this", "this is so us", "no way", "I'm crying", "watch until the end", "why is this you", "ok goodnight"]
+FACES = ["\U0001F62D", "\U0001F602", "\U0001F480", "\U0001F440", "\u2764\uFE0F", "\U0001F525"]
 APPS = [("Demo Music", 60), ("Demo Pizza", 22), ("Demo Shoes", 14), ("Demo Games", 9), ("Demo Travel", 4), ("Demo Bank", 2)]
 
 
@@ -56,14 +58,17 @@ def write(path, tz=None):
                     searches.append((t, r.choice(SEARCHES)))
                 t += timedelta(seconds=max(1, min(280, r.lognormvariate(patience, 1.15))))
             free = t + timedelta(minutes=8)
-    chats = {}
+    chats, chat = {}, random.Random(8)
     for who, out, back in FRIENDS:
         msgs = []
         for t, i in shares:
             for name, chance in ((ME, out * .5), (who, back * .45)):
                 if r.random() < chance:
                     msgs.append({"Date": utc(t), "From": name, "Content": link(i) if r.random() < .8 else r.choice(["haha", "look at this", "us", "no way"])})
-        chats[f"Chat History with {who}:"] = msgs
+        for _ in range(int(320 * (out + back))):
+            t = day0 + timedelta(days=chat.randrange(span), hours=chat.gauss(19, 3))
+            msgs.append({"Date": utc(t), "From": chat.choice([ME, who]), "Content": chat.choice(LINES) + " " + "".join(chat.choices(FACES, (9, 4, 3, 2, 2, 1))) * chat.randrange(3)})
+        chats[f"Chat History with {who}:"] = sorted(msgs, key=lambda m: m["Date"], reverse=True)
     off = [(t, "835599320", "LaunchAPP") for t in opens] + [(r.choice(opens), app, "LaunchAPP") for app, n in APPS for _ in range(n)]
     rows = lambda a, k="Date", l="Link": [{k: utc(t), l: link(i)} for t, i in reversed(a)]
     data = {

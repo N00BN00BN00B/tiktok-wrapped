@@ -18,6 +18,9 @@ SCREEN_CM = 14.1             # height of a 6.1 inch phone screen, one swipe = on
 MAX_JSON = 2_000_000_000
 YEAR = 365                   # stories cover the last 365 days, tables cover everything
 LINKED = re.compile(r"^https?://\S*tiktok\S*/video/", re.I)
+PICTO = "[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B55\u2B1B\u2B1C\u231A\u231B\u23E9-\u23FA\u203C\u2049]"
+TONE = "[\uFE0F\U0001F3FB-\U0001F3FF]"
+EMOJI = re.compile(f"[\U0001F1E6-\U0001F1FF]{{2}}|{PICTO}{TONE}*(?:\u200D{PICTO}{TONE}*)*")
 STOP = set("about after also and are because been best but can come does doing dont explained find for from full get good guide "
            "have help here how into just know like look looking make makes making more most much need not only over people really "
            "should some song songs than that the their them then there these they thing things this those tiktok trend tutorial "
@@ -111,6 +114,14 @@ def ts(s):
 def vid(link):
     m = re.search(r"/(\d{10,19})", link or "")
     return m.group(1) if m else "0"
+
+
+def emojis(text):
+    """Every emoji in a message. Skin tones count as the same one."""
+    for e in EMOJI.findall(text):
+        e = re.sub(TONE, "", e)
+        if e:
+            yield e if ord(e[0]) > 0xFFFF else e + "\uFE0F"   # without it the old ones come out black and white
 
 
 def flat(o, p=""):
@@ -275,13 +286,18 @@ def build(path, out, tz=None, say=lambda step, **facts: None):
         mine = [m for m in msgs if get(m, "From") == me]
         out_n = sum(bool(LINKED.match(get(m, "Content"))) for m in mine)
         all_n = sum(bool(LINKED.match(get(m, "Content"))) for m in msgs)
-        chats.append({"who": who, "sent": len(mine), "got": len(msgs) - len(mine), "vidsOut": out_n, "vidsIn": all_n - out_n})
+        per = C.Counter(loc(t).date() for t in map(when, msgs) if t)
+        chats.append({"who": who, "sent": len(mine), "got": len(msgs) - len(mine), "vidsOut": out_n, "vidsIn": all_n - out_n,
+                      "days": len(per), "peak": max(per.values(), default=0), "peakAt": max(per, key=per.get).isoformat() if per else ""})
         talk += [(when(m), who, get(m, "From"), get(m, "Content")) for m in msgs]
     chats.sort(key=lambda c: -(c["sent"] + c["got"]))
     for name, msgs in (x.find(("Group Chat", "GroupChat")) or {}).items():
         if isinstance(msgs, list):
             x.used.add(id(msgs))
             talk += [(when(m), "Group chat", get(m, "From"), get(m, "Content")) for m in msgs if isinstance(m, dict)]
+
+    faces = C.Counter(e for _, _, who, text in talk if who == me for e in emojis(text))
+    faces.update(e for c in comments for e in emojis(c["text"]))
 
     months = C.OrderedDict()
     for n, d in enumerate(days):
@@ -327,6 +343,7 @@ def build(path, out, tz=None, say=lambda step, **facts: None):
         "shareCopy": sum(get(r, "Method") == "copy" for r in share_rows),
         "searches": len(searches), "uniqueSearches": len({s.lower() for _, s in searches}), "topWords": words.most_common(3),
         "comments": comments, "best": pick_comment([c for c in comments if day0.isoformat() <= c["at"][:10] <= dayN.isoformat()]), "chats": chats,
+        "emoji": faces.most_common(12), "emojiAll": sum(faces.values()),
         "opens": len(launches), "openDays": (loc(launches[-1]).date() - loc(launches[0]).date()).days + 1 if launches else 1,
         "network": net, "ips": len({get(r, "IP") for _, r in logins}), "phones": len({get(r, "DeviceModel") for _, r in logins}),
         "systems": len({get(r, "DeviceSystem") for _, r in logins}), "appVersions": len({get(r, "App Version") for r in status} - {""}),

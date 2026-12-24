@@ -61,9 +61,17 @@ No zip yet? Press **Try it with made-up data**.
     <td><img src="docs/quiz.webp" alt="A scratch card being scratched off"><br><b>Scratch quiz</b><br>Three questions about you that you'll probably get wrong.</td>
     <td><img src="docs/skipped.webp" alt="A glowing ring filling up"><br><b>Skipped</b><br>How many videos lost you within 3 seconds.</td>
   </tr>
+  <tr>
+    <td><img src="docs/emoji.webp" alt="A cube with a crying emoji on every side, spinning"><br><b>Your emoji</b><br>The one you use the most, on a cube you can spin.</td>
+    <td><img src="docs/person.webp" alt="A message count goes up, then a tap shows a made-up name"><br><b>Your person</b><br>Who you message the most. The name stays hidden until you tap it.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/streak.webp" alt="A calendar filling up day by day"><br><b>Longest streak</b><br>How many days in a row you were on TikTok.</td>
+    <td><img src="docs/most.webp" alt="Hearts dropping in around the number 56"><br><b>Most in one day</b><br>Your record for likes, reposts and sends.</td>
+  </tr>
 </table>
 
-There are up to 14 stories. Each one opens into its full numbers, and the last one has everything in your export.
+There are up to 21 stories, including your squad, your messages and your TikTok type. A story only shows if your export has the data for it. Each one opens into its full numbers, and the last one has everything in your export.
 
 **Every day is also a song.** Each video is one note. Press the speaker to listen.
 
