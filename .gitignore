@@ -1,0 +1,9 @@
+# Your TikTok data. Never commit any of this.
+site/data/
+*.zip
+*.json
+*.txt
+*.bin
+
+__pycache__/
+.DS_Store
