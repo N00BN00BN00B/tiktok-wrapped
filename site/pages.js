@@ -109,7 +109,7 @@ export const PAGES = {
   games() {
     const grid = h("div", { class: "cards wrap" }), title = h("span", {}), out = h("b", {});
     const range = h("input", { type: "range", min: 8, max: 120, step: 2, value: gameHours, "aria-label": "Hours per game", oninput: () => go() });
-    const go = () => { const x = +range.value, k = Math.floor(hours / x); out.textContent = `${x} hours each`; range.style.setProperty("--v", (x - 8) / 112 * 100 + "%"); title.textContent = `You could have made ${n(k)} ${k === 1 ? "game" : "games"}`; const show = Math.min(k, MAXG); while (grid.children.length > show) grid.lastChild.remove(); for (let i = grid.children.length; i < show; i++) grid.append(h("div", { class: "card flat" }, h("span", { class: "pic" }, cover("game" + i, `+1 ${gameName(i)}`)))); };
+    const go = () => { const x = +range.value, k = Math.floor(hours / x); out.textContent = `${x} hours each`; range.style.setProperty("--v", (x - 8) / 112 * 100 + "%"); title.textContent = `You could have made ${n(k)} ${k === 1 ? "game" : "games"}`; const show = Math.min(k, MAXG); while (grid.children.length > show) grid.lastChild.remove(); for (let i = grid.children.length; i < show; i++) grid.append(h("div", { class: "card flat" }, h("span", { class: "pic" }, cover("game" + i, gameName(i))))); };
     go();
     return [...head("games", `You spent ${n(hours)} hours on TikTok. This is what that buys if a small game takes ${gameHours}.`, {}),
       h("div", { class: "pad" }, h("h2", {}, title), h("label", { class: "slide" }, "Hours per game", range, out), grid,

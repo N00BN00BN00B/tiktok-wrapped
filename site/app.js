@@ -18,7 +18,7 @@ const metres = m => m >= 1000 ? `${n(m / 1000, 1)} km` : `${n(m)} m`;
 /* ---------- stories ---------- */
 const PARTS = [["Morning", "5 to noon", 5, 12, "apricot"], ["Afternoon", "Noon to 5", 12, 17, "salmon"], ["Evening", "5 to 10", 17, 22, "lilac"], ["Night", "10 to 5", 22, 29, "ice"]].map(([name, when, a, b, c]) => ({ name, when, a, b, c, secs: sum(Array.from({ length: b - a }, (_, k) => S.hourSecs[(a + k) % 24])) }));
 const people = S.chats.map((c, i) => ({ ...c, i, v: c.vidsOut + c.vidsIn })).filter(c => c.v).sort((a, b) => b.v - a.v);
-const best = S.best;
+const best = S.best, START_AGAIN = !!document.querySelector("script[src='start.js']");
 
 const ALL = [
   { id: "hello", name: "Start", look: { shape: 5, pal: "iris", hole: 0 }, tint: "lilac", build: el => {
@@ -115,7 +115,7 @@ const ALL = [
     const line = h("p", { class: "head" }), name = h("p", { class: "mid" }), spin = h("div", { class: "spin", role: "img", "aria-label": "Covers of the games you could have made" }), out = h("b", {}); let a = 0, v = .22, items = [], drag = null, was = -1;
     const range = h("input", { type: "range", min: 8, max: 120, step: 2, value: gameHours, "aria-label": "Hours per game", oninput: () => fill() });
     const fill = () => { const x = +range.value, k = Math.floor(hours / x); line.textContent = k ? `You could have made ${n(k)} ${k === 1 ? "game" : "games"} instead` : "Not enough for even one game"; out.textContent = `${x} hours each`; range.style.setProperty("--v", (x - 8) / 112 * 100 + "%"); items = Array.from({ length: Math.min(k, 40) }, (_, i) => items[i] || h("img", { src: art("game" + i), alt: "", draggable: "false" })); spin.replaceChildren(...items); was = -1; };
-    const place = () => { const N = items.length, w = spin.clientWidth, s = Math.min(230, w * .4, spin.clientHeight * .92); let front = 0, bz = -9; items.forEach((e, i) => { const t = (i / N) * 2 * Math.PI + a, z = Math.cos(t), x = Math.sin(t) * (w / 2 - s * .32); if (z > bz) { bz = z; front = i; } const k = .34 + .66 * ((z + 1) / 2) ** 1.6; e.style.cssText = `width:${s}px;transform:translate(-50%,-50%) translate(${x}px,${-z * 26 + 12}px) scale(${k});z-index:${Math.round(z * 9999) + 9999};opacity:${.25 + .75 * ((z + 1) / 2)}`; }); if (front !== was) { was = front; name.textContent = N ? `+1 ${gameName(front)}` : ""; } };
+    const place = () => { const N = items.length, w = spin.clientWidth, s = Math.min(230, w * .4, spin.clientHeight * .92); let front = 0, bz = -9; items.forEach((e, i) => { const t = (i / N) * 2 * Math.PI + a, z = Math.cos(t), x = Math.sin(t) * (w / 2 - s * .32); if (z > bz) { bz = z; front = i; } const k = .34 + .66 * ((z + 1) / 2) ** 1.6; e.style.cssText = `width:${s}px;transform:translate(-50%,-50%) translate(${x}px,${-z * 26 + 12}px) scale(${k});z-index:${Math.round(z * 9999) + 9999};opacity:${.25 + .75 * ((z + 1) / 2)}`; }); if (front !== was) { was = front; name.textContent = N ? gameName(front) : ""; } };
     spin.addEventListener("pointerdown", e => { drag = e.clientX; spin.setPointerCapture(e.pointerId); }); spin.addEventListener("pointermove", e => { if (drag != null) { const d = (e.clientX - drag) / spin.clientWidth * 3; a += d; v = d * 30; drag = e.clientX; } }); for (const k of ["pointerup", "pointercancel"]) spin.addEventListener(k, () => { drag = null; });
     fill(); el.append(line, sub(`You spent ${n(hours)} hours. Say a small game takes ${gameHours}.`), spin, name, h("label", { class: "slide" }, "Hours per game", range, out));
     return { tick: dt => { if (drag == null) { v += ((calm ? 0 : .22) - v) * Math.min(1, dt * 2); a += v * dt; } place(); } };
@@ -127,7 +127,7 @@ const ALL = [
   } },
 
   { id: "more", name: "Everything else", look: { shape: 1, pal: "acid", hole: 1 }, tint: "lilac", build: el => {
-    el.classList.add("long"); el.append(h("p", { class: "head" }, "Everything else"), sub("Every number, and every row in your export."), h("div", { class: "hub" }, LISTS.map(l => h("a", { href: "#more/" + l.key }, cover(l.key), h("b", {}, l.name)))));
+    el.classList.add("long"); el.append(h("p", { class: "head" }, "Everything else"), sub("Every number, and every row in your export."), h("div", { class: "hub" }, LISTS.map(l => h("a", { href: "#more/" + l.key }, cover(l.key), h("b", {}, l.name)))), START_AGAIN && h("p", { class: "sub again" }, h("a", { href: "?new" }, "Use a different file")));
   } },
 ];
 
@@ -139,7 +139,7 @@ const shareCard = () => {
   const t = (s, x, y, f, col, al = "left") => { g.font = f; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); }, tint = TINT.apricot, small = "600 34px system-ui";
   g.save(); g.translate(130, 1120); g.transform(1, 0, -.2, 1, 0, 0); t(S.year, 0, 0, thin(118), tint); const w = g.measureText(S.year).width; t("SCROLLED", w + 4, 0, "500 ultra-condensed 118px system-ui", tint); g.restore();
   t("Minutes", 130, 1230, small, "#b9b9b9"); t(n(S.secs / 60), 126, 1310, wide(74), "#fff"); t("Swipes", 600, 1230, small, "#b9b9b9"); t(n(S.swipes), 596, 1310, wide(62), "#fff");
-  t("Top days", 130, 1400, small, "#b9b9b9"); ranked.slice(0, 5).forEach((d, i) => t(`${i + 1}  ${long(date(d))}`, 130, 1460 + i * 56, "700 42px system-ui", "#fff")); t("Games not made", 600, 1400, small, "#b9b9b9"); Array.from({ length: 5 }, (_, i) => gameName(i)).forEach((x, i) => { let z = 42; do g.font = `700 ${z}px system-ui`; while (g.measureText(`+1 ${x}`).width > 360 && z--); t(`+1 ${x}`, 600, 1460 + i * 56, `700 ${z}px system-ui`, "#fff"); });
+  t("Top days", 130, 1400, small, "#b9b9b9"); ranked.slice(0, 5).forEach((d, i) => t(`${i + 1}  ${long(date(d))}`, 130, 1460 + i * 56, "700 42px system-ui", "#fff")); t("Games not made", 600, 1400, small, "#b9b9b9"); Array.from({ length: 5 }, (_, i) => gameName(i)).forEach((x, i) => { let z = 42; do g.font = `700 ${z}px system-ui`; while (g.measureText(x).width > 360 && z--); t(x, 600, 1460 + i * 56, `700 ${z}px system-ui`, "#fff"); });
   t(`Thumb travelled ${n(thumbKm, 1)} km`, 130, 1790, "700 42px system-ui", tint); return c;
 };
 

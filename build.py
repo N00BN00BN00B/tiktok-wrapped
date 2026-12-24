@@ -15,6 +15,7 @@ SESSION_GAP = 300            # 5 quiet minutes ends a sitting
 LEAVE_GRACE = 15             # seconds credited when the app was left mid video
 THUMB_CM = 6.0               # thumb travel per swipe, from WhistleOut's test
 SCREEN_CM = 14.1             # height of a 6.1 inch phone screen, one swipe = one screen
+MAX_JSON = 2_000_000_000
 YEAR = 365                   # stories cover the last 365 days, tables cover everything
 LINKED = re.compile(r"^https?://\S*tiktok\S*/video/", re.I)
 STOP = set("about after also and are because been best but can come does doing dont explained find for from full get good guide "
@@ -26,6 +27,10 @@ STOP = set("about after also and are because been best but can come does doing d
 class BadExport(Exception):
     """Something about the file we can explain to the person who ran this."""
 
+    def __init__(self, text, kind="other"):
+        super().__init__(text)
+        self.kind = kind   # the start screen picks its headline from this
+
 
 def load(path):
     path = Path(path)
@@ -33,12 +38,21 @@ def load(path):
         if zipfile.is_zipfile(path):
             with zipfile.ZipFile(path) as z:
                 names = [i for i in z.infolist() if i.filename.lower().endswith(".json")]
+                if not names and any(i.filename.lower().endswith(".txt") for i in z.infolist()):
+                    raise BadExport("That's the TXT version, and only the JSON one can be read.\nAsk TikTok for your data again and pick JSON as the file format.", "txt")
                 if not names:
-                    raise BadExport("That zip has no JSON in it, so it is probably the TXT version.\nAsk TikTok for your data again and pick JSON as the file format.")
-                return json.loads(z.read(max(names, key=lambda i: i.file_size)))
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+                    raise BadExport("There's no TikTok data in that zip.")
+                biggest = max(names, key=lambda i: i.file_size)
+                if biggest.file_size > MAX_JSON:
+                    raise BadExport("The file inside that zip is far bigger than a TikTok export gets.")
+                data = json.loads(z.read(biggest))
+        else:
+            data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, zipfile.BadZipFile, RecursionError):
         raise BadExport(f"{path.name} isn't a TikTok JSON export.") from None
+    if not isinstance(data, dict):
+        raise BadExport(f"{path.name} isn't a TikTok JSON export.")
+    return data
 
 
 class Export:
@@ -119,7 +133,7 @@ def pick_comment(comments):
     return max(ok, key=score) if ok else None
 
 
-def build(path, out, tz=None):
+def build(path, out, tz=None, say=lambda step, **facts: None):
     x = Export(load(path))
     loc = lambda t: datetime.fromtimestamp(t, tz)
     iso = lambda t: loc(t).strftime("%Y-%m-%d %H:%M:%S") if t else ""
@@ -128,8 +142,12 @@ def build(path, out, tz=None):
     # ---------- watch history -> one entry per video change ----------
     raw = x.rows(("Watch History", "VideoList"), ("Video Browsing History", "VideoList"))
     seen = sorted({(when(v), vid(get(v, "Link"))) for v in raw if when(v)})
+    if not raw and not x.find(("Profile And Settings",), ("Profile",), ("Your Activity",), ("Activity",)):
+        raise BadExport("That's a JSON file, but it isn't from TikTok.")
+    say("json")
     if len(seen) < 50:
-        raise BadExport("There's hardly any watch history in that file, so there's nothing to show.\nWhen you ask TikTok for your data, choose all data.")
+        raise BadExport("There's hardly any watch history in that file, so there's nothing to show.\nWhen you ask TikTok for your data, choose all data.", "empty")
+    say("videos", n=len(seen), first=loc(seen[0][0]).strftime("%Y-%m-%d"), last=loc(seen[-1][0]).strftime("%Y-%m-%d"))
     cutoff = loc(seen[-1][0]).date() - timedelta(YEAR - 1)
     second = C.defaultdict(list)
     for t, i in seen:
