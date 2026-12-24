@@ -95,12 +95,6 @@ To delete your data, delete the `site/data` folder and the zip.
 | There's not much in that one | Ask TikTok again and choose all data |
 | That's not from TikTok | Use the zip exactly as TikTok sent it |
 
-Something else? [Open an issue](https://github.com/N00BN00BN00B/tiktok-wrapped/issues) with the error, but **never attach your export**.
-
-<details>
-<summary><b>Extra options</b></summary>
-<br>
-
 | Add this to the command | And it will |
 | :-- | :-- |
 | `path/to/file.zip` | Use that file straight away |
@@ -108,6 +102,56 @@ Something else? [Open an issue](https://github.com/N00BN00BN00B/tiktok-wrapped/i
 | `--tz Europe/Paris` | Use another time zone if the times look wrong |
 | `--offline` | Download nothing and draw the game covers itself |
 | `--port 9000` | Use another port |
+
+Something else? [Open an issue](https://github.com/N00BN00BN00B/tiktok-wrapped/issues) with the error, but **never attach your export**.
+
+<details>
+<summary><b>Examples</b></summary>
+<br>
+
+Run these in Terminal, inside the `tiktok-wrapped` folder. On Windows, type `py` instead of `python3`.
+
+Open the upload page:
+
+```bash
+python3 wrapped.py
+```
+
+Use a file straight away:
+
+```bash
+python3 wrapped.py ~/Downloads/TikTok_Data_123.zip
+```
+
+See it with made-up data:
+
+```bash
+python3 wrapped.py --demo
+```
+
+Show the times in New York time:
+
+```bash
+python3 wrapped.py --tz America/New_York
+```
+
+Download nothing:
+
+```bash
+python3 wrapped.py --offline
+```
+
+Open it at `localhost:9000`:
+
+```bash
+python3 wrapped.py --port 9000
+```
+
+Use a few at once:
+
+```bash
+python3 wrapped.py ~/Downloads/TikTok_Data_123.zip --tz Europe/Paris --offline
+```
 
 </details>
 
