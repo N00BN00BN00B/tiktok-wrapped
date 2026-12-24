@@ -1,5 +1,5 @@
 // The stories. Each one sets the shape and colours of the field behind it and builds its own scene.
-import { S, V, START, $, n, sum, h, icon, calm, tip, hover, cover, art, artCanvas, TINT, wide, thin, maps, MON, WD, date, parse, dayOf, wday, short, long, clock, hm, hours, gameHours, swipesTo, feedKm, thumbKm, ranked, gameName, MAXG, opensADay, WEEKS, toast } from "./core.js";
+import { S, V, START, $, n, sum, h, icon, calm, tip, hover, cover, art, artCanvas, TINT, wide, thin, maps, MON, WD, date, parse, dayOf, wday, short, long, clock, hm, hours, gameHours, swipesTo, feedKm, thumbKm, ranked, gameName, MAXG, dev, opensADay, WEEKS, toast } from "./core.js";
 import { mount, wash, thermal } from "./field.js";
 import * as Player from "./player.js";
 import { show, title, LISTS, all, worst } from "./pages.js";
@@ -111,7 +111,7 @@ const ALL = [
     return { enter: () => count(b, r.n, 1600) };
   } },
 
-  { id: "games", name: "Games you never made", look: { shape: 1, pal: "iris", hole: 1 }, tint: "apricot", sheet: "games", build: el => {
+  { id: "games", name: "Games you never made", need: dev, look: { shape: 1, pal: "iris", hole: 1 }, tint: "apricot", sheet: "games", build: el => {
     const line = h("p", { class: "head" }), name = h("p", { class: "mid" }), spin = h("div", { class: "spin", role: "img", "aria-label": "Covers of the games you could have made" }), out = h("b", {}); let a = 0, v = .22, items = [], drag = null, was = -1;
     const range = h("input", { type: "range", min: 8, max: 120, step: 2, value: gameHours, "aria-label": "Hours per game", oninput: () => fill() });
     const fill = () => { const x = +range.value, k = Math.floor(hours / x); line.textContent = k ? `You could have made ${n(k)} ${k === 1 ? "game" : "games"} instead` : "Not enough for even one game"; out.textContent = `${x} hours each`; range.style.setProperty("--v", (x - 8) / 112 * 100 + "%"); items = Array.from({ length: Math.min(k, 40) }, (_, i) => items[i] || h("img", { src: art("game" + i), alt: "", draggable: "false" })); spin.replaceChildren(...items); was = -1; };
@@ -127,19 +127,20 @@ const ALL = [
   } },
 
   { id: "more", name: "Everything else", look: { shape: 1, pal: "acid", hole: 1 }, tint: "lilac", build: el => {
-    el.classList.add("long"); el.append(h("p", { class: "head" }, "Everything else"), sub("Every number, and every row in your export."), h("div", { class: "hub" }, LISTS.map(l => h("a", { href: "#more/" + l.key }, cover(l.key), h("b", {}, l.name)))), START_AGAIN && h("p", { class: "sub again" }, h("a", { href: "?new" }, "Use a different file")));
+    el.classList.add("long"); el.append(h("p", { class: "head" }, "Everything else"), sub("Every number, and every row in your export."), h("div", { class: "hub" }, LISTS.map(l => h("a", { href: "#more/" + l.key }, cover(l.key), h("b", {}, l.name)))), START_AGAIN && h("p", { class: "sub again" }, h("a", { href: "?new" }, "Use a different file"), h("a", { href: "?roblox" }, dev ? "I don't make Roblox games" : "I make Roblox games")));
   } },
 ];
 
 const STORIES = ALL.filter(s => !("need" in s) || s.need);
 
+const topMonths = Object.entries(S.months).filter(m => m[1].videos).sort((a, b) => b[1].videos - a[1].videos).map(([m]) => new Date(m + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }));
 const shareCard = () => {
   const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(wash(540, 960, "iris", 2.4), 0, 0, W, H);
   g.fillStyle = "#171717"; g.beginPath(); g.roundRect(70, 70, W - 140, H - 140, 56); g.fill(); g.save(); g.clip(); g.drawImage(artCanvas("days", 900), 90, 120, 900, 900); g.restore();
   const t = (s, x, y, f, col, al = "left") => { g.font = f; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); }, tint = TINT.apricot, small = "600 34px system-ui";
   g.save(); g.translate(130, 1120); g.transform(1, 0, -.2, 1, 0, 0); t(S.year, 0, 0, thin(118), tint); const w = g.measureText(S.year).width; t("SCROLLED", w + 4, 0, "500 ultra-condensed 118px system-ui", tint); g.restore();
   t("Minutes", 130, 1230, small, "#b9b9b9"); t(n(S.secs / 60), 126, 1310, wide(74), "#fff"); t("Swipes", 600, 1230, small, "#b9b9b9"); t(n(S.swipes), 596, 1310, wide(62), "#fff");
-  t("Top days", 130, 1400, small, "#b9b9b9"); ranked.slice(0, 5).forEach((d, i) => t(`${i + 1}  ${long(date(d))}`, 130, 1460 + i * 56, "700 42px system-ui", "#fff")); t("Games not made", 600, 1400, small, "#b9b9b9"); Array.from({ length: 5 }, (_, i) => gameName(i)).forEach((x, i) => { let z = 42; do g.font = `700 ${z}px system-ui`; while (g.measureText(x).width > 360 && z--); t(x, 600, 1460 + i * 56, `700 ${z}px system-ui`, "#fff"); });
+  t("Top days", 130, 1400, small, "#b9b9b9"); ranked.slice(0, 5).forEach((d, i) => t(`${i + 1}  ${long(date(d))}`, 130, 1460 + i * 56, "700 42px system-ui", "#fff")); t(dev ? "Games not made" : "Top months", 600, 1400, small, "#b9b9b9"); (dev ? Array.from({ length: 5 }, (_, i) => gameName(i)) : topMonths.slice(0, 5).map((m, i) => `${i + 1}  ${m}`)).forEach((x, i) => { let z = 42; do g.font = `700 ${z}px system-ui`; while (g.measureText(x).width > 360 && z--); t(x, 600, 1460 + i * 56, `700 ${z}px system-ui`, "#fff"); });
   t(`Thumb travelled ${n(thumbKm, 1)} km`, 130, 1790, "700 42px system-ui", tint); return c;
 };
 

@@ -28,6 +28,7 @@ import games
 
 HERE = Path(__file__).resolve().parent
 SITE, DATA = HERE / "site", HERE / "site" / "data"
+ROBLOX = DATA / "roblox.json"   # the answer to "do you make Roblox games?", goes when the data does
 
 MAX_UPLOAD = 1_000_000_000
 busy = threading.Lock()
@@ -45,22 +46,26 @@ def label(f):
     return f.parent.name if f.parent.name.startswith("TikTok_Data") else f.name
 
 
-def make(path, tz=None, offline=False, say=lambda step, **facts: None):
+def make(path, tz=None, say=lambda step, **facts: None):
     """Builds the site's data in a temporary folder and swaps it in once it all worked."""
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "data"
         if path is None:
             path = demo.write(Path(d) / "user_data_tiktok.json", tz)
         summary = build.build(path, out, tz, say)
-        got = 0 if offline else games.fetch(out)
-        if not got:
-            (out / "games.json").write_text("[]")
-        say("games", n=got)
         if DATA.exists():
             shutil.rmtree(DATA)
         shutil.move(str(out), str(DATA))
         made.set()
     return summary
+
+
+def answer(dev, offline=False):
+    """Saves whether they make Roblox games. Icons are only fetched for people who do."""
+    shutil.rmtree(DATA / "games", ignore_errors=True)
+    got = games.fetch(DATA) if dev and not offline else 0
+    ROBLOX.write_text(json.dumps({"dev": dev, "icons": got}))
+    return got
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -92,7 +97,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path != "/state" or not self.local():
             return super().do_GET()
         files = [{"name": label(f), "size": f.stat().st_size, "day": datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d")} for f in exports()]
-        body = json.dumps({"ready": made.is_set(), "last": (DATA / "stats.json").exists(), "found": files}).encode()
+        self.reply({"ready": made.is_set(), "last": (DATA / "stats.json").exists(), "asked": ROBLOX.exists(), "found": files})
+
+    def reply(self, facts):
+        body = json.dumps(facts).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -100,7 +108,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """/load takes a dropped file, /use one we found, /demo makes data up. All answer with one line of JSON per check."""
+        """/load takes a dropped file, /use one we found, /demo makes data up. They answer with one line of JSON per check.
+        /roblox takes yes or no and answers with how many game icons it got."""
         # another website open in the same browser must not be able to call this
         if not self.local() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
             return self.send_error(403)
@@ -108,10 +117,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", ""))
         except ValueError:
             return self.send_error(411)
-        if self.path not in ("/load", "/use", "/demo"):
+        if self.path not in ("/load", "/use", "/demo", "/roblox"):
             return self.send_error(404)
         if not 0 <= size <= (MAX_UPLOAD if self.path == "/load" else 4096):
             return self.send_error(413)
+        if self.path == "/roblox":
+            dev = self.rfile.read(size) == b"yes"
+            if not (DATA / "stats.json").exists():
+                return self.send_error(409)
+            with busy:
+                return self.reply({"n": answer(dev, self.offline)})
         with tempfile.TemporaryDirectory() as d:
             path = None
             if self.path == "/load":
@@ -135,7 +150,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not busy.acquire(blocking=False):
                 return say("error", kind="busy", text="It's already reading a file. Give it a few seconds.")
             try:
-                print(make(path, self.tz, self.offline, say), flush=True)
+                print(make(path, self.tz, say), flush=True)
                 say("done")
             except build.BadExport as e:
                 say("error", kind=e.kind, text=str(e))
@@ -196,7 +211,7 @@ def main():
             sys.exit(f"Can't find {path}")
         print(f"Reading {path}" if path else "Making up a year of scrolling...", flush=True)
         try:
-            print(make(path, tz, a.offline))
+            print(make(path, tz))
         except build.BadExport as e:
             sys.exit(str(e))
     serve(a.port, not a.no_open, tz, a.offline)

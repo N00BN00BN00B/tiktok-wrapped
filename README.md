@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/intro.webp" alt="A zip file is dropped into a glowing thumbprint, the site checks it, and the stories start: 20,040 minutes, a map of the year, games never made and a dive past the Burj Khalifa" width="900">
+  <img src="docs/opening.webp" alt="A zip file is dropped into a glowing thumbprint, the site checks it, asks if you make Roblox games, and the stories start: 20,040 minutes, a map of the year, games never made and a dive past the Burj Khalifa" width="900">
 </p>
 
 <h1 align="center">TikTok Wrapped</h1>
@@ -40,7 +40,9 @@ On Windows, install [Python](https://www.python.org/downloads/), [download this 
 
 **3. Drop your zip on the page**
 
-That's it. No zip yet? Press **Try it with made-up data**.
+It checks your file, asks if you make Roblox games, then starts. Say no and you won't see any games.
+
+No zip yet? Press **Try it with made-up data**.
 
 <br>
 
@@ -48,7 +50,7 @@ That's it. No zip yet? Press **Try it with made-up data**.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/carousel.webp" alt="A spinning carousel of Roblox game icons"><br><b>Games you never made</b><br>How many games you could have built with the same hours.</td>
+    <td width="50%"><img src="docs/carousel.webp" alt="A spinning carousel of Roblox game icons"><br><b>Games you never made</b><br>How many you could have built with the same hours. Only shows if you make Roblox games.</td>
     <td width="50%"><img src="docs/people.webp" alt="A foil pack tears open and a card flips"><br><b>Your top people</b><br>Tear open a card pack to see who you swap TikToks with.</td>
   </tr>
   <tr>
@@ -81,7 +83,7 @@ There are up to 14 stories. Each one opens into its full numbers, and the last o
 - Other devices and other websites can't open it.
 - Private things stay blurred until you ask to see them.
 
-The only thing it gets from the internet is random Roblox game icons, and it sends nothing about you to do that. Add `--offline` to turn that off.
+If you say you make Roblox games, it gets some random game icons from Roblox. It sends nothing about you to do that. Say no, or add `--offline`, and it downloads nothing.
 
 To delete your data, delete the `site/data` folder and the zip.
 

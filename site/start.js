@@ -8,7 +8,7 @@ const day = (s, year) => new Date(s + "T12:00:00").toLocaleDateString("en-GB", {
 const size = b => b > 1e6 ? `${Math.round(b / 1e5) / 10} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const stories = () => import("./app.js");
 
-let fx, busy = false, found = [], last = false, box;
+let fx, busy = false, found = [], last = false, asked = false, box;
 
 // headline words come out of a blur one after the other, then the rest follows
 const screen = (name, lines, ...rest) => {
@@ -23,7 +23,7 @@ const pick = el("input", { type: "file", accept: ".zip,.json,.txt", hidden: true
 const ask = () => {
   busy = false; fx?.to("print");
   const files = found.map(f => { const b = button("", () => read("use", f.name, f.name), "file"); b.append(el("b", { textContent: f.name }), el("span", { textContent: `${day(f.day)}, ${size(f.size)}` })); return b; });
-  const links = el("div", { className: "links" }, ...(files.length ? [button("Choose another file", () => pick.click(), "link")] : []), ...(last ? [button("Open the last one", () => leave(), "link")] : []), button("I don't have it yet", how, "link"), button("Try it with made-up data", () => read("demo", "", "Made-up data"), "link"));
+  const links = el("div", { className: "links" }, ...(files.length ? [button("Choose another file", () => pick.click(), "link")] : []), ...(last ? [button("Open the last one", () => asked ? leave() : roblox(), "link")] : []), button("I don't have it yet", how, "link"), button("Try it with made-up data", () => read("demo", "", "Made-up data"), "link"));
   if (files.length) screen("begin pick", ["Is it", files.length > 1 ? "one of these?" : "this one?"], say(`${files.length > 1 ? "They were" : "It was"} in your Downloads. You can also drop one here.`), el("div", { className: "files" }, ...files), links);
   else screen("begin", ["Drop your", "TikTok data"], say("The zip TikTok sent you.", "It stays on this computer."), button("Choose the file", () => pick.click()), links);
 };
@@ -56,13 +56,23 @@ const read = async (path, body, name) => {
         const x = JSON.parse(row);
         if (x.step === "json") await tick("It's from TikTok, and it's the JSON one", .34);
         if (x.step === "videos") await tick(`${x.n.toLocaleString("en")} videos, ${day(x.first, x.first.slice(0, 4) !== x.last.slice(0, 4))} to ${day(x.last, true)}`, .7);
-        if (x.step === "games") await tick(x.n ? `Picked ${x.n} Roblox games for later` : "No internet, so the game covers are drawn", .95);
         if (x.step === "error") end = () => sorry(x.kind, x.text);
-        if (x.step === "done") end = finish;
+        if (x.step === "done") end = roblox;
       }
     }
     if (!end) throw new Error("cut off"); await end();
   } catch { sorry("odd", "It couldn't be read.\nCheck that the terminal window is still open."); }
+};
+
+// not everyone makes games, so ask before showing any
+const roblox = () => {
+  busy = true; fx?.to("ring"); fx?.progress(.8);
+  screen("roblox", ["Do you make", "Roblox games?"], say("If you do, you'll see how many you could have made instead."), el("div", { className: "pair" }, button("Yes", () => reply("yes")), button("No", () => reply("no"), "main dim")));
+};
+const reply = async yes => {
+  if (yes === "yes") screen("check", ["Picking", "some games"], say("Random ones, just for their icons.")); else box.inert = true;
+  try { const [r] = await Promise.all([fetch("roblox", { method: "POST", body: yes }), wait(yes === "yes" ? 1500 : 0)]); if (!r.ok) throw new Error(r.status); await finish(); }
+  catch { sorry("odd", "It couldn't save that.\nCheck that the terminal window is still open."); }
 };
 
 const finish = async () => {
@@ -96,5 +106,6 @@ const drop = () => {
 };
 
 const state = await fetch("state").then(r => r.ok ? r.json() : null).catch(() => null);
-if (!state || ((state.ready || (state.last && location.hash.length > 1)) && location.search !== "?new")) { root.remove(); await stories(); }
-else { found = state.found; last = state.last; root.hidden = false; root.append(pick); fx = print(root.querySelector("canvas"), calm); if (!fx) root.classList.add("flat"); drop(); ask(); }
+const open = state && (state.ready || (state.last && (location.hash.length > 1 || location.search === "?roblox"))) && location.search !== "?new";
+if (!state || (open && state.asked && location.search !== "?roblox")) { root.remove(); await stories(); }
+else { found = state.found; last = state.last; asked = state.asked; root.hidden = false; root.append(pick); fx = print(root.querySelector("canvas"), calm); if (!fx) root.classList.add("flat"); drop(); if (open) roblox(); else ask(); }

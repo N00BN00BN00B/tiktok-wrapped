@@ -20,7 +20,7 @@ def get(url, limit=8_000_000):
 
 
 def fetch(out, count=60):
-    """Saves icons and games.json into `out`. Returns how many it got."""
+    """Saves icons into `out`/games. Returns how many it got."""
     out = Path(out)
     try:
         found = set()
@@ -51,7 +51,6 @@ def fetch(out, count=60):
         (out / "games").mkdir(parents=True)
         for i, (_, b) in enumerate(got):
             (out / "games" / f"{i}.webp").write_bytes(b)
-        (out / "games.json").write_text(json.dumps([i for i, _ in got]), encoding="utf-8")
         return len(got)
     except (OSError, ValueError, KeyError, TypeError):
         return 0   # no internet: the site draws its own covers

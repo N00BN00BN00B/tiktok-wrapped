@@ -64,8 +64,8 @@ for (let i = S.span - 1; i >= 0; i--) if (!S.daily.videos[i]) START[i] = START[i
 export const perDay = {};
 for (const k in S.marks) { perDay[k] = new Array(S.span).fill(0); for (const t of S.marks[k]) { const d = Math.floor(t / 86400); if (d >= 0 && d < S.span) perDay[k][d]++; } }
 export const ranked = S.daily.videos.map((v, i) => i).filter(i => S.daily.videos[i]).sort((a, b) => S.daily.videos[b] - S.daily.videos[a]);
-// icons of real Roblox games if wrapped.py could fetch some, drawn covers if not
-const real = await get("games.json", "json").catch(() => []);
+// only people who make Roblox games see the games. Real icons if wrapped.py could fetch some, drawn covers if not
+export const { dev, icons } = await get("roblox.json", "json").catch(() => ({ dev: true, icons: 0 }));
 export const gameName = i => `Game +${i + 1}`, MAXG = 60;
 // app launches if TikTok logged them, sittings if not
 export const opensADay = S.opens ? S.opens / S.openDays : S.sittings / S.activeDays;
@@ -108,6 +108,7 @@ const ART = {
   deep: ["coral", (g, s) => { g.lineWidth = s * .09; g.lineJoin = "round"; g.beginPath(); swipesTo.forEach((x, i) => g.lineTo(i / Math.max(1, S.span - 1) * s, s * .08 + x / S.swipes * s * .84)); g.stroke(); }, { blur: .035, gain: 1.5 }],
   skips: ["acid", (g, s) => { for (let k = 0; k < 3; k++) { const x = s * (.14 + k * .24), r = s * .2; g.globalAlpha = 1 - k * .22; g.beginPath(); g.moveTo(x, s / 2 - r); g.lineTo(x + r * 1.2, s / 2); g.lineTo(x, s / 2 + r); g.fill(); } g.globalAlpha = 1; }, { blur: .025 }],
   games: ["coral", glyph("+1", .72), { blur: .022 }],
+  hours: ["coral", glyph("8h", .6), { blur: .022 }],
   comments: ["acid", (g, s) => { g.beginPath(); g.roundRect(s * .14, s * .18, s * .72, s * .48, s * .12); g.moveTo(s * .3, s * .6); g.lineTo(s * .3, s * .86); g.lineTo(s * .56, s * .62); g.fill(); g.fillStyle = "#000"; for (const x of [.32, .5, .68]) { g.beginPath(); g.arc(s * x, s * .42, s * .045, 0, 7); g.fill(); } }, { blur: .018 }],
   friends: ["night", (g, s) => { g.globalAlpha = .62; for (const x of [.36, .64]) { g.beginPath(); g.arc(s * x, s / 2, s * .25, 0, 7); g.fill(); } g.globalAlpha = 1; }, { blur: .03 }],
   searches: ["iris", (g, s) => { ring(g, s * .43, s * .43, s * .22, s * .1); g.lineCap = "round"; g.beginPath(); g.moveTo(s * .61, s * .61); g.lineTo(s * .8, s * .8); g.stroke(); }, { blur: .025 }],
@@ -123,5 +124,5 @@ export const artCanvas = (key, s = 320) => cache[key + s] ??= (() => {
   if (/^who\d/.test(key)) { const c = S.chats[+key.slice(3)], m = Math.max(...S.chats.flatMap(x => [x.vidsOut, x.vidsIn])), r = x => .13 + .25 * Math.sqrt(x / m); return thermal(s, s, PALS[+key.slice(3) % 4], (g, s) => { g.globalAlpha = .7; g.beginPath(); g.arc(s * .36, s * .42, s * r(c.vidsOut), 0, 7); g.fill(); g.beginPath(); g.arc(s * .66, s * .62, s * r(c.vidsIn), 0, 7); g.fill(); g.globalAlpha = .4; for (let k = 1; k < 5; k++) ring(g, s * .36, s * .42, s * (r(c.vidsOut) + k * .1), s * .03); }, { blur: .035, gain: 1.35 }); }
   const [pal, draw, o] = ART[key]; return thermal(s, s, pal, draw, o);
 })();
-const urls = {}; export const art = key => urls[key] ??= real.length && /^game\d/.test(key) ? `data/games/${key.slice(4) % real.length}.webp` : artCanvas(key).toDataURL("image/jpeg", .9);
+const urls = {}; export const art = key => urls[key] ??= icons && /^game\d/.test(key) ? `data/games/${key.slice(4) % icons}.webp` : artCanvas(key).toDataURL("image/jpeg", .9);
 export const cover = (key, alt = "") => h("img", { src: art(key), alt, class: "cover", draggable: "false" });

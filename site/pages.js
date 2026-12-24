@@ -1,4 +1,4 @@
-import { S, V, INDEX, $, n, sum, h, svg, icon, fit, tip, hover, toast, cover, P, MON, LONG, WD, date, parse, dayOf, wday, short, long, clock, hm, len, hours, gameHours, gameName, MAXG, opensADay, swipesTo, feedKm, thumbKm, START, perDay } from "./core.js";
+import { S, V, INDEX, $, n, sum, h, svg, icon, fit, tip, hover, toast, cover, P, MON, LONG, WD, date, parse, dayOf, wday, short, long, clock, hm, len, hours, gameHours, gameName, MAXG, dev, opensADay, swipesTo, feedKm, thumbKm, START, perDay } from "./core.js";
 import * as Player from "./player.js";
 
 // The receipts: every stat in full, shown in the sheet that slides up over a story.
@@ -13,7 +13,8 @@ const ALL = [
   { key: "when", name: "When you scroll" },
   { key: "deep", name: "How deep you went" },
   { key: "skips", name: "Skipped" },
-  { key: "games", name: "Games you never made" },
+  { key: "games", name: "Games you never made", need: dev },
+  { key: "hours", name: "With the same hours", need: !dev },
   { key: "comments", name: "Your comments", need: S.comments.length },
   { key: "friends", name: "Friends", need: S.chats.some(c => c.vidsOut + c.vidsIn) },
   { key: "searches", name: "Searches", need: S.searches },
@@ -27,6 +28,8 @@ const head = (key, desc, { play } = {}) => [desc && h("p", { class: "lede" }, de
 const bigPlay = ({ day = worst, list = all }) => { const b = h("button", { class: "big", onclick: () => { if (from === list || Player.state().playing) Player.toggle(); else { from = list; Player.state().day === day ? Player.seek(0) || Player.toggle() : Player.play(day, list); } } }, icon("play")); const f = () => { const s = Player.state(), on = s.playing; b.replaceChildren(icon(on ? "pause" : "play")); b.setAttribute("aria-label", on ? "Pause" : "Play"); }; f(); watch(f); return b; };
 let watchers = []; const watch = f => watchers.push(f); Player.onChange(() => watchers.forEach(f => f()));
 let redraw = []; const chart = (cls, draw) => { const c = h("div", { class: "chart " + cls }); redraw.push(() => { c.replaceChildren(); draw(c); }); return c; };
+
+const trades = () => h("div", { class: "trades" }, [[8, "full nights of sleep"], [39, "working weeks"], [7.5, "flights from London to New York"], [32, "runs through a long story game"], [2, "films"]].map(([x, t]) => h("div", {}, h("b", {}, n(Math.floor(hours / x))), t)));
 
 const track = (i, k, list) => {
   const c = h("canvas", { width: 360, height: 56, class: "sky", "aria-hidden": "true" }), g = c.getContext("2d"); g.fillStyle = "#b3b3b3"; g.globalAlpha = .75;
@@ -106,6 +109,10 @@ export const PAGES = {
         h("div", {}, h("h2", {}, "You're hard to please"), p(`Half of everything lasted ${S.medianSecs} seconds or less.`), S.finished > 0 && p(`TikTok says you watched ${n(S.finished)} videos to the end, counted since you joined. In a study of 347 TikTok users, most finished 30 to 50%.`), p(`Your fastest minute had ${S.minute.n} videos in it, on ${long(parse(S.minute.at))} at ${S.minute.at.slice(11, 16)}. Your busiest hour had ${S.hourRecord.n}.`), S.sprint.n > 4 && p(`On ${long(parse(S.sprint.at))} you skipped ${S.sprint.n} in a row without giving any of them more than 3 seconds.`), h("h2", {}, "What you kept"), p(`Out of every 1,000 videos you liked ${n(S.likes / Math.max(1, S.likeViews) * 1000)}, shared ${n(S.shares / Math.max(1, S.shareViews) * 1000)}, reposted ${n(S.reposts / S.views * 1000)} and saved ${n(S.favs / S.views * 1000)}.`)))];
   },
 
+  hours() {
+    return [...head("hours", `You spent ${n(hours)} hours on TikTok. This is what else fits in that.`, {}), h("div", { class: "pad" }, trades())];
+  },
+
   games() {
     const grid = h("div", { class: "cards wrap" }), title = h("span", {}), out = h("b", {});
     const range = h("input", { type: "range", min: 8, max: 120, step: 2, value: gameHours, "aria-label": "Hours per game", oninput: () => go() });
@@ -113,7 +120,7 @@ export const PAGES = {
     go();
     return [...head("games", `You spent ${n(hours)} hours on TikTok. This is what that buys if a small game takes ${gameHours}.`, {}),
       h("div", { class: "pad" }, h("h2", {}, title), h("label", { class: "slide" }, "Hours per game", range, out), grid,
-        h("h2", {}, "Or, with the same hours"), h("div", { class: "trades" }, [[8, "full nights of sleep"], [39, "working weeks"], [7.5, "flights from London to New York"], [32, "runs through a long story game"], [2, "films"]].map(([x, t]) => h("div", {}, h("b", {}, n(Math.floor(hours / x))), t))))];
+        h("h2", {}, "Or, with the same hours"), trades())];
   },
 
   comments() {
@@ -171,7 +178,7 @@ export const PAGES = {
       p(`The file lists ${n(S.rawRows)} watch records. TikTok often writes the same video twice in a row, so those were merged into ${n(S.views)}. A swipe is one video changing to another inside a sitting, which gives ${n(S.swipes)}. ${n(S.sameSecond)} of those landed in the same second as the one before.`),
       p("The 6 cm per swipe is from ", link("WhistleOut's thumb test", "https://www.whistleout.com/CellPhones/Guides/signs-you-scroll-too-much"), ". It's one person's thumb and there's no lab study behind it, so your real distance could be different."),
       p("The 30 to 50% finish rate is from ", link("a TU Delft study", "https://pure.tudelft.nl/ws/portalfiles/portal/209246642/3613904.3642433.pdf"), ". The 1 h 37 min daily average is from ", link("Exploding Topics", "https://explodingtopics.com/blog/time-spent-on-tiktok"), "."),
-      p(`The ${gameHours} hours per game is a guess to start from. Move the slider to whatever yours take. The stories cover up to the last 365 days, and the tables cover the whole file.`),
+      p(dev && `The ${gameHours} hours per game is a guess to start from. Move the slider to whatever yours take. `, `The stories cover up to the last 365 days, and the tables cover the whole file.`),
       (S.likesFrom || S.sharesFrom) && p([S.likesFrom && `Likes go back to ${long(parse(S.likesFrom))} in the file.`, S.sharesFrom && `Shares go back to ${long(parse(S.sharesFrom))}.`].filter(Boolean).join(" ")),
       p("In the songs, one video is one sixteenth note. Its length sets the pitch: under a second is a high tick, over 20 seconds is a long chord. The bass and drums are added."),
       p("Times are in your computer's time zone unless you picked another. This runs on your own computer and nothing is uploaded."))];
