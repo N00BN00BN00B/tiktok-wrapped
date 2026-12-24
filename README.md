@@ -188,4 +188,4 @@ No frameworks, packages or build step.
 
 <br>
 
-<p align="center"><sub>Not made by or connected to TikTok, Spotify or Roblox. The numbers and names in the story clips are made up. Game icons belong to their creators.</sub></p>
+<p align="center"><sub>Free to use and change under the <a href="LICENSE">MIT licence</a>.<br>Not made by or connected to TikTok, Spotify or Roblox. The numbers and names in the story clips are made up. Game icons belong to their creators.</sub></p>
